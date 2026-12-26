@@ -28,10 +28,10 @@ public class DecisionTreeC45 {
         public Map<String, Node> children = new LinkedHashMap<>();
     }
 
-    private final List<String> attributes = Arrays.asList(
+    private static final List<String> attributes = Arrays.asList(
         "jenis_konsol", "hari_booking", "jam_bin", "durasi_bin", "metode_pembayaran", "status_keanggotaan"
     );
-    private final String target = "status_booking";
+    private static final String target = "status_booking";
     private Node root;
     private int totalTrainingRows = 0;
 
@@ -50,9 +50,15 @@ public class DecisionTreeC45 {
         try {
             String[] parts = jamStr.trim().split(":");
             int hour = Integer.parseInt(parts[0]);
-            if (hour >= 6 && hour < 12) return "Pagi";
-            if (hour >= 12 && hour < 15) return "Siang";
-            if (hour >= 15 && hour < 18) return "Sore";
+            if (hour >= 6 && hour < 12) {
+                return "Pagi";
+            }
+            if (hour >= 12 && hour < 15) {
+                return "Siang";
+            }
+            if (hour >= 15 && hour < 18) {
+                return "Sore";
+            }
             return "Malam";
         } catch (Exception e) {
             return "Malam";
@@ -60,15 +66,21 @@ public class DecisionTreeC45 {
     }
 
     public static String toDurasiBin(int durasiJam) {
-        if (durasiJam <= 1) return "Singkat";
-        if (durasiJam <= 3) return "Sedang";
+        if (durasiJam <= 1) {
+            return "Singkat";
+        }
+        if (durasiJam <= 3) {
+            return "Sedang";
+        }
         return "Panjang";
     }
 
     // ==================== PERHITUNGAN C4.5 (ENTROPY & GAIN RATIO) ====================
     private double entropy(List<Map<String, String>> data) {
         int total = data.size();
-        if (total == 0) return 0;
+        if (total == 0) {
+            return 0;
+        }
 
         Map<String, Integer> counts = new HashMap<>();
         for (Map<String, String> row : data) {
@@ -89,7 +101,9 @@ public class DecisionTreeC45 {
     private double infoGain(List<Map<String, String>> data, String attr) {
         double totalEnt = entropy(data);
         int total = data.size();
-        if (total == 0) return 0;
+        if (total == 0) {
+            return 0;
+        }
 
         Map<String, List<Map<String, String>>> splitData = new LinkedHashMap<>();
         for (Map<String, String> row : data) {
@@ -107,7 +121,9 @@ public class DecisionTreeC45 {
 
     private double splitInfo(List<Map<String, String>> data, String attr) {
         int total = data.size();
-        if (total == 0) return 0;
+        if (total == 0) {
+            return 0;
+        }
 
         Map<String, Integer> counts = new HashMap<>();
         for (Map<String, String> row : data) {
@@ -191,7 +207,9 @@ public class DecisionTreeC45 {
 
         for (String attr : attributesLeft) {
             double g = gains.get(attr);
-            if (g <= 0 || g < avgGain - 1e-9) continue;
+            if (g <= 0 || g < avgGain - 1e-9) {
+                continue;
+            }
             double si = splitInfo(data, attr);
             double ratio = (si > 0) ? (g / si) : g;
             if (ratio > bestRatio) {
@@ -221,7 +239,9 @@ public class DecisionTreeC45 {
         Map<String, List<Map<String, String>>> splitData = new LinkedHashMap<>();
         for (Map<String, String> row : data) {
             String key = row.get(bestAttr);
-            if (key == null) key = "Unknown";
+            if (key == null) {
+                key = "Unknown";
+            }
             splitData.computeIfAbsent(key, k -> new ArrayList<>()).add(row);
         }
 
@@ -257,19 +277,25 @@ public class DecisionTreeC45 {
     }
 
     public int getTotalTrainingRows() {
-        if (root == null) trainModel();
+        if (root == null) {
+            trainModel();
+        }
         return totalTrainingRows;
     }
 
     public String getTreeText() {
-        if (root == null) trainModel();
+        if (root == null) {
+            trainModel();
+        }
         StringBuilder sb = new StringBuilder();
         renderText(root, 0, sb);
         return sb.toString();
     }
 
     private void renderText(Node node, int indent, StringBuilder sb) {
-        if (node == null) return;
+        if (node == null) {
+            return;
+        }
         String pad = "    ".repeat(indent);
         if (node.isLeaf) {
             sb.append(pad).append("└── [HASIL: ").append(node.label)
@@ -288,7 +314,9 @@ public class DecisionTreeC45 {
 
     public String predict(String jenisKonsol, String hariBooking, String jamBin,
                           String durasiBin, String metodePembayaran, String statusKeanggotaan) {
-        if (root == null) trainModel();
+        if (root == null) {
+            trainModel();
+        }
         Map<String, String> sample = new HashMap<>();
         sample.put("jenis_konsol", jenisKonsol);
         sample.put("hari_booking", hariBooking);
@@ -312,8 +340,12 @@ public class DecisionTreeC45 {
     }
 
     private String predictNode(Node node, Map<String, String> sample) {
-        if (node == null) return "Selesai";
-        if (node.isLeaf) return node.label;
+        if (node == null) {
+            return "Selesai";
+        }
+        if (node.isLeaf) {
+            return node.label;
+        }
         String val = sample.get(node.attribute);
         if (val != null && node.children.containsKey(val)) {
             return predictNode(node.children.get(val), sample);

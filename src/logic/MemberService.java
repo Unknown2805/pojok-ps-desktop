@@ -1,5 +1,6 @@
 package logic;
 
+import java.util.Locale;
 import java.io.File;
 import java.sql.*;
 import java.time.LocalDate;
@@ -48,7 +49,7 @@ public class MemberService {
             }
         }
         File rootDir = new File(".");
-        File[] files = rootDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".db") || name.toLowerCase().endsWith(".sqlite"));
+        File[] files = rootDir.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".db") || name.toLowerCase(Locale.ROOT).endsWith(".sqlite"));
         if (files != null && files.length > 0) {
             return "jdbc:sqlite:" + files[0].getName();
         }
@@ -107,7 +108,9 @@ public class MemberService {
     }
 
     public static String normalizeHp(String rawHp) {
-        if (rawHp == null) return "";
+        if (rawHp == null) {
+            return "";
+        }
         String digits = rawHp.replaceAll("[^0-9]", "");
         if (digits.startsWith("62")) {
             digits = "0" + digits.substring(2);
@@ -138,7 +141,7 @@ public class MemberService {
             }
         };
 
-        String kw = keyword == null ? "" : keyword.trim().toLowerCase();
+        String kw = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
         String status = filterStatus == null ? "Semua Status" : filterStatus.trim();
 
         StringBuilder sql = new StringBuilder("SELECT id, kode_member, nama, no_hp, tanggal_daftar, status_aktif FROM members WHERE 1=1");
@@ -204,7 +207,9 @@ public class MemberService {
 
     public MemberData cariMemberAktifByHp(String rawHp) {
         String hp = normalizeHp(rawHp);
-        if (hp.length() < 8) return null;
+        if (hp.length() < 8) {
+            return null;
+        }
 
         String sql = "SELECT id, kode_member, nama, no_hp, tanggal_daftar, status_aktif FROM members WHERE no_hp = ? AND LOWER(status_aktif) = 'aktif' LIMIT 1";
         try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -251,7 +256,7 @@ public class MemberService {
             ps.executeUpdate();
             return "BERHASIL: Member " + cleanNama + " (" + kode + ") berhasil didaftarkan!";
         } catch (SQLException e) {
-            if (e.getMessage() != null && e.getMessage().toLowerCase().contains("unique")) {
+            if (e.getMessage() != null && e.getMessage().toLowerCase(Locale.ROOT).contains("unique")) {
                 return "GAGAL: Nomor HP " + cleanHp + " sudah terdaftar sebagai member!";
             }
             return "GAGAL: " + e.getMessage();
@@ -282,7 +287,7 @@ public class MemberService {
             }
             return "GAGAL: Data member tidak ditemukan.";
         } catch (SQLException e) {
-            if (e.getMessage() != null && e.getMessage().toLowerCase().contains("unique")) {
+            if (e.getMessage() != null && e.getMessage().toLowerCase(Locale.ROOT).contains("unique")) {
                 return "GAGAL: Nomor HP " + cleanHp + " sudah digunakan member lain!";
             }
             return "GAGAL: " + e.getMessage();

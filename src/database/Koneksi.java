@@ -7,8 +7,11 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 
-public class Koneksi {
+public final class Koneksi {
     private static final String DB_URL = "jdbc:sqlite:pojok_ps.sqlite";
+
+    private Koneksi() {
+    }
 
     public static Connection getConnection() throws SQLException {
         try {

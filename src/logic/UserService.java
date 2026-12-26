@@ -1,5 +1,6 @@
 package logic;
 
+import java.util.Locale;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -51,7 +52,7 @@ public class UserService {
             }
         }
         File rootDir = new File(".");
-        File[] files = rootDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".db") || name.toLowerCase().endsWith(".sqlite"));
+        File[] files = rootDir.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".db") || name.toLowerCase(Locale.ROOT).endsWith(".sqlite"));
         if (files != null && files.length > 0) {
             return "jdbc:sqlite:" + files[0].getName();
         }
@@ -67,7 +68,7 @@ public class UserService {
             Set<String> cols = new HashSet<>();
             try (ResultSet rs = st.executeQuery("PRAGMA table_info(users)")) {
                 while (rs.next()) {
-                    cols.add(rs.getString("name").toLowerCase());
+                    cols.add(rs.getString("name").toLowerCase(Locale.ROOT));
                 }
             }
 
@@ -89,25 +90,45 @@ public class UserService {
                 return;
             }
 
-            if (cols.contains("id")) idCol = "id";
-            else if (cols.contains("user_id")) idCol = "user_id";
+            if (cols.contains("id")) {
+                idCol = "id";
+            } else if (cols.contains("user_id")) {
+                idCol = "user_id";
+            }
 
-            if (cols.contains("username")) usernameCol = "username";
-            else if (cols.contains("user")) usernameCol = "user";
+            if (cols.contains("username")) {
+                usernameCol = "username";
+            } else if (cols.contains("user")) {
+                usernameCol = "user";
+            }
 
-            if (cols.contains("password")) passwordCol = "password";
-            else if (cols.contains("pass")) passwordCol = "pass";
-            else if (cols.contains("password_hash")) passwordCol = "password_hash";
+            if (cols.contains("password")) {
+                passwordCol = "password";
+            } else if (cols.contains("pass")) {
+                passwordCol = "pass";
+            } else if (cols.contains("password_hash")) {
+                passwordCol = "password_hash";
+            }
 
-            if (cols.contains("nama_lengkap")) namaCol = "nama_lengkap";
-            else if (cols.contains("nama")) namaCol = "nama";
-            else if (cols.contains("full_name")) namaCol = "full_name";
-            else namaCol = null;
+            if (cols.contains("nama_lengkap")) {
+                namaCol = "nama_lengkap";
+            } else if (cols.contains("nama")) {
+                namaCol = "nama";
+            } else if (cols.contains("full_name")) {
+                namaCol = "full_name";
+            } else {
+                namaCol = null;
+            }
 
-            if (cols.contains("role")) roleCol = "role";
-            else if (cols.contains("peran")) roleCol = "peran";
-            else if (cols.contains("level")) roleCol = "level";
-            else roleCol = null;
+            if (cols.contains("role")) {
+                roleCol = "role";
+            } else if (cols.contains("peran")) {
+                roleCol = "peran";
+            } else if (cols.contains("level")) {
+                roleCol = "level";
+            } else {
+                roleCol = null;
+            }
 
         } catch (SQLException e) {
             System.err.println("Gagal deteksi tabel users: " + e.getMessage());
@@ -286,12 +307,11 @@ public class UserService {
     }
 
     private boolean cocokkanPassword(String inputPlain, String storedValue) {
-        if (storedValue == null) return false;
-        if (storedValue.equals(inputPlain)) return true;
-        if (isSha256Hex(storedValue)) {
-            return storedValue.equalsIgnoreCase(sha256Hex(inputPlain));
+        if (storedValue == null) {
+            return false;
         }
-        return false;
+        return storedValue.equals(inputPlain)
+                || isSha256Hex(storedValue) && storedValue.equalsIgnoreCase(sha256Hex(inputPlain));
     }
 
     private boolean isSha256Hex(String val) {

@@ -37,44 +37,57 @@ public class MainFrame extends JFrame {
     private CardLayout cardLayout;
     private JPanel contentCards;
     private final List<JButton> navButtons = new ArrayList<>();
-    private int activeTabIndex = 0;
 
     // Header
     private JLabel lblUserInfo;
-    private JButton btnProfil, btnLogout;
 
     // Tab 1: Dashboard (Compact KPI + Grafik)
-    private JLabel lblOmset, lblOmsetSub, lblUnitAktif, lblUnitTersedia, lblBookingAktif;
+    private JLabel lblOmset;
+    private JLabel lblOmsetSub;
+    private JLabel lblUnitAktif;
+    private JLabel lblUnitTersedia;
+    private JLabel lblBookingAktif;
     private RevenueBarChartPanel revenueChartPanel;
     private BookingDonutChartPanel donutChartPanel;
 
     // Tab 2: Billing & Unit
-    private JTable tblBilling, tblUnit;
+    private JTable tblBilling;
+    private JTable tblUnit;
     private JComboBox<String> cbModeSewa;
-    private JButton btnMulai, btnPause, btnSelesai, btnHapusBilling;
-    private JButton btnTambahUnit, btnEditUnit, btnHapusUnit;
 
     // Tab 3: Booking (Terintegrasi Member & C4.5)
-    private JTextField txtNama, txtHp, txtTanggal, txtJam, txtDurasi;
-    private JComboBox<String> cbUnit, cbMemberBooking, cbMetode;
-    private JLabel lblMemberDetectInfo, lblLiveRiskPreview;
-    private JButton btnBuatBooking, btnMulaiDariBooking, btnKonfirmasiBooking, btnTidakHadirBooking, btnBatalBooking, btnAnalisisC45;
+    private JTextField txtNama;
+    private JTextField txtHp;
+    private JTextField txtTanggal;
+    private JTextField txtJam;
+    private JTextField txtDurasi;
+    private JComboBox<String> cbUnit;
+    private JComboBox<String> cbMemberBooking;
+    private JComboBox<String> cbMetode;
+    private JLabel lblMemberDetectInfo;
+    private JLabel lblLiveRiskPreview;
     private JTable tblBooking;
     private String lastAutoFilledMemberName = "";
 
     // Tab 4: Data Member
-    private JLabel lblTotalMember, lblMemberAktif, lblMemberNonaktif;
+    private JLabel lblTotalMember;
+    private JLabel lblMemberAktif;
+    private JLabel lblMemberNonaktif;
     private JTextField txtCariMember;
     private JComboBox<String> cbFilterStatusMember;
     private JTable tblMember;
-    private JButton btnTambahMember, btnEditMember, btnHapusMember, btnBookingDariMember;
 
     // Tab 5: Data Mining C4.5
     private JTextArea txtPohonC45;
     private JLabel lblDatasetCount;
-    private JComboBox<String> cbKonsol, cbHari, cbJam, cbDurasi, cbMetodeMining, cbMember;
-    private JButton btnPrediksi;
-    private JLabel lblHasilPrediksi, lblRekomendasiPrediksi;
+    private JComboBox<String> cbKonsol;
+    private JComboBox<String> cbHari;
+    private JComboBox<String> cbJam;
+    private JComboBox<String> cbDurasi;
+    private JComboBox<String> cbMetodeMining;
+    private JComboBox<String> cbMember;
+    private JLabel lblHasilPrediksi;
+    private JLabel lblRekomendasiPrediksi;
 
     // Tab 6: Laporan
     private JTable tblLaporan;
@@ -100,7 +113,7 @@ public class MainFrame extends JFrame {
 
     private void initComponents() {
         setTitle("POJOK PS - Sistem Informasi Rental PlayStation");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1180, 735);
         setMinimumSize(new Dimension(1040, 670));
         setLocationRelativeTo(null);
@@ -138,7 +151,7 @@ public class MainFrame extends JFrame {
         ImageIcon logoNav = LoginFrame.loadLogoIcon(34, 8);
         if (logoNav != null) {
             JLabel lblLogoNav = new JLabel(logoNav);
-            lblLogoNav.setAlignmentY(Component.CENTER_ALIGNMENT);
+            lblLogoNav.setAlignmentY(CENTER_ALIGNMENT);
             brandBox.add(lblLogoNav);
             brandBox.add(Box.createHorizontalStrut(10));
         }
@@ -146,7 +159,7 @@ public class MainFrame extends JFrame {
         JLabel lblBrand = new JLabel("POJOK PS");
         lblBrand.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblBrand.setForeground(LoginFrame.TEXT_PRIMARY);
-        lblBrand.setAlignmentY(Component.CENTER_ALIGNMENT);
+        lblBrand.setAlignmentY(CENTER_ALIGNMENT);
         brandBox.add(lblBrand);
 
         JPanel userPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
@@ -155,7 +168,7 @@ public class MainFrame extends JFrame {
         lblUserInfo.setForeground(LoginFrame.TEXT_SECONDARY);
         lblUserInfo.setFont(new Font("Segoe UI", Font.BOLD, 12));
 
-        btnProfil = LoginFrame.createGradientButton(
+        JButton btnProfil = LoginFrame.createGradientButton(
             "Profil & Password",
             new Color(51, 65, 85),
             new Color(30, 41, 59),
@@ -164,7 +177,7 @@ public class MainFrame extends JFrame {
         );
         btnProfil.addActionListener(e -> dialogEditProfil());
 
-        btnLogout = LoginFrame.createGradientButton(
+        JButton btnLogout = LoginFrame.createGradientButton(
             "Logout",
             new Color(220, 38, 38),
             new Color(185, 28, 28),
@@ -172,7 +185,9 @@ public class MainFrame extends JFrame {
             10
         );
         btnLogout.addActionListener(e -> {
-            if (billingTimer != null) billingTimer.stop();
+            if (billingTimer != null) {
+                billingTimer.stop();
+            }
             LoginFrame login = new LoginFrame();
             login.setBounds(getBounds());
             login.setVisible(true);
@@ -313,10 +328,9 @@ public class MainFrame extends JFrame {
     }
 
     private void switchTab(int index) {
-        activeTabIndex = index;
         for (int i = 0; i < navButtons.size(); i++) {
             JButton b = navButtons.get(i);
-            boolean active = (i == index);
+            boolean active = i == index;
             b.putClientProperty("active", active);
             b.setForeground(active ? Color.WHITE : LoginFrame.TEXT_SECONDARY);
             b.repaint();
@@ -411,7 +425,7 @@ public class MainFrame extends JFrame {
         sp.setCorner(JScrollPane.LOWER_RIGHT_CORNER, corner);
     }
 
-    private static class DarkScrollBarUI extends BasicScrollBarUI {
+    private static final class DarkScrollBarUI extends BasicScrollBarUI {
         @Override
         protected void configureScrollBarColors() {
             this.trackColor = new Color(13, 20, 36);
@@ -445,7 +459,9 @@ public class MainFrame extends JFrame {
 
         @Override
         protected void paintThumb(Graphics g, JComponent c, Rectangle thumbBounds) {
-            if (thumbBounds.isEmpty() || !scrollbar.isEnabled()) return;
+            if (thumbBounds.isEmpty() || !scrollbar.isEnabled()) {
+                return;
+            }
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(isDragging || isThumbRollover() ? new Color(71, 85, 105) : thumbColor);
@@ -642,7 +658,9 @@ public class MainFrame extends JFrame {
 
             double maxVal = 10000;
             for (double v : data.values()) {
-                if (v > maxVal) maxVal = v;
+                if (v > maxVal) {
+                    maxVal = v;
+                }
             }
             maxVal = Math.ceil(maxVal / 20000.0) * 20000.0;
 
@@ -651,11 +669,11 @@ public class MainFrame extends JFrame {
             int steps = 4;
             g2.setFont(new Font("Segoe UI", Font.PLAIN, 11));
             for (int i = 0; i <= steps; i++) {
-                int y = padTop + chartH - (int) ((chartH * i) / (double) steps);
+                int y = padTop + chartH - (int) (chartH * i / (double) steps);
                 g2.setColor(new Color(30, 41, 59));
                 g2.drawLine(padLeft, y, padLeft + chartW, y);
 
-                double tickVal = (maxVal * i) / steps;
+                double tickVal = maxVal * i / steps;
                 g2.setColor(LoginFrame.TEXT_MUTED);
                 String label = "Rp " + nf.format(tickVal);
                 FontMetrics fm = g2.getFontMetrics();
@@ -683,7 +701,7 @@ public class MainFrame extends JFrame {
 
             for (Map.Entry<String, Double> entry : data.entrySet()) {
                 double val = entry.getValue();
-                int barH = (int) Math.round((val / maxVal) * chartH);
+                int barH = (int) Math.round(val / maxVal * chartH);
                 int x = padLeft + idx * slotW + (slotW - barW) / 2;
                 int y = padTop + chartH - barH;
 
@@ -731,7 +749,9 @@ public class MainFrame extends JFrame {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
             int total = 0;
-            for (int v : data.values()) total += v;
+            for (int v : data.values()) {
+                total += v;
+            }
 
             int w = getWidth();
             int h = getHeight();
@@ -756,7 +776,7 @@ public class MainFrame extends JFrame {
                 double startAngle = 90.0;
                 int idx = 0;
                 for (Map.Entry<String, Integer> entry : data.entrySet()) {
-                    double angle = (entry.getValue() * 360.0) / total;
+                    double angle = entry.getValue() * 360.0 / total;
                     g2.setColor(sliceColors[idx % sliceColors.length]);
                     g2.fill(new Arc2D.Double(x, y, diameter, diameter, startAngle, -angle, Arc2D.PIE));
                     startAngle -= angle;
@@ -788,7 +808,7 @@ public class MainFrame extends JFrame {
                 g2.setColor(col);
                 g2.fillRoundRect(legX, legY, 12, 12, 4, 4);
 
-                int pct = total > 0 ? (int) Math.round((entry.getValue() * 100.0) / total) : 0;
+                int pct = total > 0 ? (int) Math.round(entry.getValue() * 100.0 / total) : 0;
                 g2.setFont(new Font("Segoe UI", Font.BOLD, 12));
                 g2.setColor(LoginFrame.TEXT_PRIMARY);
                 g2.drawString(entry.getKey(), legX + 18, legY + 10);
@@ -826,9 +846,9 @@ public class MainFrame extends JFrame {
         JPanel barAksiBilling = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
         barAksiBilling.setOpaque(false);
 
-        btnPause = LoginFrame.createGradientButton("Pause / Lanjut", new Color(245, 158, 11), new Color(217, 119, 6), Color.WHITE, 9);
-        btnSelesai = LoginFrame.createGradientButton("Selesai & Bayar", new Color(16, 185, 129), new Color(5, 150, 105), Color.WHITE, 9);
-        btnHapusBilling = LoginFrame.createGradientButton("Batalkan Sesi", new Color(220, 38, 38), new Color(185, 28, 28), Color.WHITE, 9);
+        JButton btnPause = LoginFrame.createGradientButton("Pause / Lanjut", new Color(245, 158, 11), new Color(217, 119, 6), Color.WHITE, 9);
+        JButton btnSelesai = LoginFrame.createGradientButton("Selesai & Bayar", new Color(16, 185, 129), new Color(5, 150, 105), Color.WHITE, 9);
+        JButton btnHapusBilling = LoginFrame.createGradientButton("Batalkan Sesi", new Color(220, 38, 38), new Color(185, 28, 28), Color.WHITE, 9);
 
         btnPause.addActionListener(e -> aksiPauseBilling());
         btnSelesai.addActionListener(e -> aksiSelesaiBilling());
@@ -860,10 +880,10 @@ public class MainFrame extends JFrame {
         cbModeSewa.setPreferredSize(new Dimension(130, 32));
         styleDarkCombo(cbModeSewa);
 
-        btnMulai = LoginFrame.createGradientButton("Mulai Billing Unit Terpilih", new Color(37, 99, 235), new Color(2, 132, 199), Color.WHITE, 9);
-        btnTambahUnit = LoginFrame.createGradientButton("+ Tambah Unit", new Color(51, 65, 85), new Color(30, 41, 59), Color.WHITE, 9);
-        btnEditUnit = LoginFrame.createGradientButton("Edit Unit", new Color(71, 85, 105), new Color(51, 65, 85), Color.WHITE, 9);
-        btnHapusUnit = LoginFrame.createGradientButton("Hapus Unit", new Color(220, 38, 38), new Color(185, 28, 28), Color.WHITE, 9);
+        JButton btnMulai = LoginFrame.createGradientButton("Mulai Billing Unit Terpilih", new Color(37, 99, 235), new Color(2, 132, 199), Color.WHITE, 9);
+        JButton btnTambahUnit = LoginFrame.createGradientButton("+ Tambah Unit", new Color(51, 65, 85), new Color(30, 41, 59), Color.WHITE, 9);
+        JButton btnEditUnit = LoginFrame.createGradientButton("Edit Unit", new Color(71, 85, 105), new Color(51, 65, 85), Color.WHITE, 9);
+        JButton btnHapusUnit = LoginFrame.createGradientButton("Hapus Unit", new Color(220, 38, 38), new Color(185, 28, 28), Color.WHITE, 9);
 
         btnMulai.addActionListener(e -> aksiMulaiBilling());
         btnTambahUnit.addActionListener(e -> dialogTambahUnit());
@@ -942,15 +962,18 @@ public class MainFrame extends JFrame {
         int rowIdx = 0;
         for (Component[] pair : rows) {
             if (pair[1] == null) {
-                gbc.gridy = rowIdx++;
+                gbc.gridy = rowIdx;
+                rowIdx++;
                 gbc.insets = new Insets(0, 2, 4, 0);
                 fieldsPanel.add(pair[0], gbc);
             } else {
-                gbc.gridy = rowIdx++;
+                gbc.gridy = rowIdx;
+                rowIdx++;
                 gbc.insets = new Insets(rowIdx == 1 ? 2 : 6, 0, 2, 0);
                 fieldsPanel.add(pair[0], gbc);
 
-                gbc.gridy = rowIdx++;
+                gbc.gridy = rowIdx;
+                rowIdx++;
                 gbc.insets = new Insets(0, 0, 2, 0);
                 fieldsPanel.add(pair[1], gbc);
             }
@@ -999,7 +1022,7 @@ public class MainFrame extends JFrame {
         txtJam.getDocument().addDocumentListener(docPreview);
         txtDurasi.getDocument().addDocumentListener(docPreview);
 
-        btnBuatBooking = LoginFrame.createGradientButton(
+        JButton btnBuatBooking = LoginFrame.createGradientButton(
             "Simpan Booking",
             new Color(37, 99, 235),
             new Color(2, 132, 199),
@@ -1038,11 +1061,11 @@ public class MainFrame extends JFrame {
         JPanel barBooking = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
         barBooking.setOpaque(false);
 
-        btnMulaiDariBooking = LoginFrame.createGradientButton("Mulai Main", new Color(16, 185, 129), new Color(5, 150, 105), Color.WHITE, 9);
-        btnKonfirmasiBooking = LoginFrame.createGradientButton("Konfirmasi", new Color(37, 99, 235), new Color(29, 78, 216), Color.WHITE, 9);
-        btnTidakHadirBooking = LoginFrame.createGradientButton("Tidak Hadir", new Color(245, 158, 11), new Color(217, 119, 6), Color.WHITE, 9);
-        btnBatalBooking = LoginFrame.createGradientButton("Batalkan", new Color(220, 38, 38), new Color(185, 28, 28), Color.WHITE, 9);
-        btnAnalisisC45 = LoginFrame.createGradientButton("Cek Rule C4.5 ->", new Color(51, 65, 85), new Color(30, 41, 59), LoginFrame.ACCENT_CYAN, 9);
+        JButton btnMulaiDariBooking = LoginFrame.createGradientButton("Mulai Main", new Color(16, 185, 129), new Color(5, 150, 105), Color.WHITE, 9);
+        JButton btnKonfirmasiBooking = LoginFrame.createGradientButton("Konfirmasi", new Color(37, 99, 235), new Color(29, 78, 216), Color.WHITE, 9);
+        JButton btnTidakHadirBooking = LoginFrame.createGradientButton("Tidak Hadir", new Color(245, 158, 11), new Color(217, 119, 6), Color.WHITE, 9);
+        JButton btnBatalBooking = LoginFrame.createGradientButton("Batalkan", new Color(220, 38, 38), new Color(185, 28, 28), Color.WHITE, 9);
+        JButton btnAnalisisC45 = LoginFrame.createGradientButton("Cek Rule C4.5 ->", new Color(51, 65, 85), new Color(30, 41, 59), LoginFrame.ACCENT_CYAN, 9);
 
         for (JButton b : new JButton[]{btnMulaiDariBooking, btnKonfirmasiBooking, btnTidakHadirBooking, btnBatalBooking, btnAnalisisC45}) {
             b.setBorder(new EmptyBorder(7, 11, 7, 11));
@@ -1131,9 +1154,9 @@ public class MainFrame extends JFrame {
         JPanel leftActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         leftActions.setOpaque(false);
 
-        btnTambahMember = LoginFrame.createGradientButton("+ Daftarkan Member Baru", new Color(37, 99, 235), new Color(2, 132, 199), Color.WHITE, 9);
-        btnEditMember = LoginFrame.createGradientButton("Edit Data Member", new Color(71, 85, 105), new Color(51, 65, 85), Color.WHITE, 9);
-        btnHapusMember = LoginFrame.createGradientButton("Hapus Member", new Color(220, 38, 38), new Color(185, 28, 28), Color.WHITE, 9);
+        JButton btnTambahMember = LoginFrame.createGradientButton("+ Daftarkan Member Baru", new Color(37, 99, 235), new Color(2, 132, 199), Color.WHITE, 9);
+        JButton btnEditMember = LoginFrame.createGradientButton("Edit Data Member", new Color(71, 85, 105), new Color(51, 65, 85), Color.WHITE, 9);
+        JButton btnHapusMember = LoginFrame.createGradientButton("Hapus Member", new Color(220, 38, 38), new Color(185, 28, 28), Color.WHITE, 9);
 
         btnTambahMember.addActionListener(e -> dialogTambahMember());
         btnEditMember.addActionListener(e -> dialogEditMember());
@@ -1148,7 +1171,7 @@ public class MainFrame extends JFrame {
 
         JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
         rightActions.setOpaque(false);
-        btnBookingDariMember = LoginFrame.createGradientButton(
+        JButton btnBookingDariMember = LoginFrame.createGradientButton(
             "Buat Booking untuk Member Terpilih ->",
             new Color(16, 185, 129),
             new Color(5, 150, 105),
@@ -1282,7 +1305,7 @@ public class MainFrame extends JFrame {
         JPanel bottomSim = new JPanel(new BorderLayout(0, 10));
         bottomSim.setOpaque(false);
 
-        btnPrediksi = LoginFrame.createGradientButton(
+        JButton btnPrediksi = LoginFrame.createGradientButton(
             "PREDIKSI STATUS BOOKING",
             new Color(37, 99, 235),
             new Color(2, 132, 199),
@@ -1374,7 +1397,9 @@ public class MainFrame extends JFrame {
     }
 
     private void refreshTabelMember() {
-        if (tblMember == null) return;
+        if (tblMember == null) {
+            return;
+        }
         String kw = txtCariMember != null ? txtCariMember.getText() : "";
         String st = (cbFilterStatusMember != null && cbFilterStatusMember.getSelectedItem() != null)
             ? cbFilterStatusMember.getSelectedItem().toString()
@@ -1391,13 +1416,21 @@ public class MainFrame extends JFrame {
         }
 
         int[] statMember = memberService.getStatistikMember();
-        if (lblTotalMember != null) lblTotalMember.setText(statMember[0] + " Member");
-        if (lblMemberAktif != null) lblMemberAktif.setText(statMember[1] + " Aktif");
-        if (lblMemberNonaktif != null) lblMemberNonaktif.setText(statMember[2] + " Nonaktif");
+        if (lblTotalMember != null) {
+            lblTotalMember.setText(statMember[0] + " Member");
+        }
+        if (lblMemberAktif != null) {
+            lblMemberAktif.setText(statMember[1] + " Aktif");
+        }
+        if (lblMemberNonaktif != null) {
+            lblMemberNonaktif.setText(statMember[2] + " Nonaktif");
+        }
     }
 
     private String formatTeksPohon(String raw) {
-        if (raw == null || raw.isBlank()) return "";
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
         String cleaned = raw.trim();
         if (!cleaned.contains("\n")) {
             return cleaned.replaceAll("(\\s+)(├──|└──)", "\n$1$2");
@@ -1450,7 +1483,9 @@ public class MainFrame extends JFrame {
     }
 
     private void cekOtomatisMemberDariHp() {
-        if (txtHp == null || cbMemberBooking == null || lblMemberDetectInfo == null) return;
+        if (txtHp == null || cbMemberBooking == null || lblMemberDetectInfo == null) {
+            return;
+        }
         String hpInput = txtHp.getText().trim();
         MemberService.MemberData found = memberService.cariMemberAktifByHp(hpInput);
         if (found != null) {
@@ -1476,7 +1511,9 @@ public class MainFrame extends JFrame {
     }
 
     private void perbaruiPreviewRisikoBooking() {
-        if (cbUnit == null || cbUnit.getSelectedItem() == null || lblLiveRiskPreview == null) return;
+        if (cbUnit == null || cbUnit.getSelectedItem() == null || lblLiveRiskPreview == null) {
+            return;
+        }
         String unitStr = cbUnit.getSelectedItem().toString();
         String jenisKonsol = "PS4";
         if (unitStr.contains("[") && unitStr.contains("]")) {
@@ -1687,7 +1724,7 @@ public class MainFrame extends JFrame {
     private boolean tampilkanDialogDark(String title, String subtitle, String confirmText, Component[][] rows, java.util.function.BooleanSupplier onConfirm) {
         final boolean[] confirmed = {false};
         JDialog dlg = new JDialog(this, title, true);
-        dlg.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dlg.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         DarkCardPanel container = new DarkCardPanel(18, LoginFrame.BG_CARD_TOP, LoginFrame.BG_CARD, LoginFrame.BORDER_SUBTLE);
         container.setLayout(new BorderLayout(0, 12));
@@ -1714,16 +1751,19 @@ public class MainFrame extends JFrame {
         int r = 0;
         for (Component[] pair : rows) {
             if (pair[1] == null) {
-                gbc.gridy = r++;
+                gbc.gridy = r;
+                r++;
                 gbc.insets = new Insets(6, 0, 2, 0);
                 body.add(pair[0], gbc);
             } else {
-                gbc.gridy = r++;
+                gbc.gridy = r;
+                r++;
                 gbc.insets = new Insets(r == 1 ? 0 : 7, 0, 3, 0);
                 body.add(pair[0], gbc);
 
                 pair[1].setPreferredSize(new Dimension(330, 34));
-                gbc.gridy = r++;
+                gbc.gridy = r;
+                r++;
                 gbc.insets = new Insets(0, 0, 2, 0);
                 body.add(pair[1], gbc);
             }

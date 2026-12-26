@@ -35,7 +35,6 @@ public class LoginFrame extends JFrame {
     private JTextField txtUser;
     private JPasswordField txtPass;
     private JCheckBox chkShowPass;
-    private JButton btnLogin;
     private final RentalService service = new RentalService();
 
     public LoginFrame() {
@@ -44,7 +43,7 @@ public class LoginFrame extends JFrame {
 
     private void initComponents() {
         setTitle("POJOK PS - Login Sistem Rental");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1120, 700);
         setMinimumSize(new Dimension(980, 640));
         setLocationRelativeTo(null);
@@ -92,19 +91,19 @@ public class LoginFrame extends JFrame {
         ImageIcon logoLogin = loadLogoIcon(96, 16);
         if (logoLogin != null) {
             JLabel lblLogo = new JLabel(logoLogin);
-            lblLogo.setAlignmentX(Component.CENTER_ALIGNMENT);
+            lblLogo.setAlignmentX(CENTER_ALIGNMENT);
             headerPanel.add(lblLogo);
             headerPanel.add(Box.createVerticalStrut(10));
         }
 
         JLabel lblPill = createPillLabel("WITH C4.5 SYSTEM", new Color(14, 165, 233, 35), ACCENT_CYAN);
         lblPill.setFont(new Font("Segoe UI", Font.BOLD, 9));
-        lblPill.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblPill.setAlignmentX(CENTER_ALIGNMENT);
 
         JLabel lblTitle = new JLabel("POJOK PS");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 24));
         lblTitle.setForeground(TEXT_PRIMARY);
-        lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblTitle.setAlignmentX(CENTER_ALIGNMENT);
 
         headerPanel.add(lblTitle);
         headerPanel.add(Box.createVerticalStrut(4));
@@ -119,14 +118,14 @@ public class LoginFrame extends JFrame {
         JLabel lblUser = new JLabel("Username");
         lblUser.setForeground(new Color(226, 232, 240));
         lblUser.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblUser.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblUser.setAlignmentX(LEFT_ALIGNMENT);
 
         txtUser = createRoundedTextField("admin");
 
         JLabel lblPass = new JLabel("Password");
         lblPass.setForeground(new Color(226, 232, 240));
         lblPass.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblPass.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblPass.setAlignmentX(LEFT_ALIGNMENT);
 
         txtPass = createRoundedPasswordField("admin123");
         char defaultEcho = txtPass.getEchoChar();
@@ -137,7 +136,7 @@ public class LoginFrame extends JFrame {
         chkShowPass.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         chkShowPass.setFocusPainted(false);
         chkShowPass.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        chkShowPass.setAlignmentX(Component.LEFT_ALIGNMENT);
+        chkShowPass.setAlignmentX(LEFT_ALIGNMENT);
         chkShowPass.addActionListener(e -> {
             txtPass.setEchoChar(chkShowPass.isSelected() ? (char) 0 : defaultEcho);
         });
@@ -156,7 +155,7 @@ public class LoginFrame extends JFrame {
         JPanel bottomPanel = new JPanel(new BorderLayout(0, 12));
         bottomPanel.setOpaque(false);
 
-        btnLogin = createGradientButton(
+        JButton btnLogin = createGradientButton(
             "MASUK KE SISTEM",
             new Color(37, 99, 235),
             new Color(2, 132, 199),
@@ -192,7 +191,9 @@ public class LoginFrame extends JFrame {
                 URL url = LoginFrame.class.getResource(path);
                 if (url != null) {
                     BufferedImage img = ImageIO.read(url);
-                    if (img != null) return img;
+                    if (img != null) {
+                        return img;
+                    }
                 }
             } catch (Exception ignored) {}
         }
@@ -203,7 +204,9 @@ public class LoginFrame extends JFrame {
             if (file.exists() && file.isFile()) {
                 try {
                     BufferedImage img = ImageIO.read(file);
-                    if (img != null) return img;
+                    if (img != null) {
+                        return img;
+                    }
                 } catch (Exception ignored) {}
             }
         }
@@ -212,11 +215,15 @@ public class LoginFrame extends JFrame {
 
     public static ImageIcon loadLogoIcon(int maxSize, int cornerRadius) {
         Image raw = loadLogoImage();
-        if (raw == null) return null;
+        if (raw == null) {
+            return null;
+        }
 
         int srcW = raw.getWidth(null);
         int srcH = raw.getHeight(null);
-        if (srcW <= 0 || srcH <= 0) return null;
+        if (srcW <= 0 || srcH <= 0) {
+            return null;
+        }
 
         double scale = Math.min((double) maxSize / srcW, (double) maxSize / srcH);
         int dstW = Math.max(1, (int) Math.round(srcW * scale));
@@ -332,7 +339,7 @@ public class LoginFrame extends JFrame {
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
         field.setPreferredSize(new Dimension(0, height));
         field.setMinimumSize(new Dimension(60, height));
-        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        field.setAlignmentX(LEFT_ALIGNMENT);
         field.addFocusListener(new FocusAdapter() {
             @Override
             public void focusGained(FocusEvent e) { focused[0] = true; field.repaint(); }
@@ -367,7 +374,7 @@ public class LoginFrame extends JFrame {
         field.setBorder(new EmptyBorder(6, 11, 6, 11));
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         field.setPreferredSize(new Dimension(0, 38));
-        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        field.setAlignmentX(LEFT_ALIGNMENT);
         field.addFocusListener(new FocusAdapter() {
             @Override
             public void focusGained(FocusEvent e) { focused[0] = true; field.repaint(); }
@@ -534,7 +541,7 @@ public class LoginFrame extends JFrame {
         }
 
         String[] akun = service.login(user, pass);
-        if (akun != null) {
+        if (akun.length > 0) {
             MainFrame main = new MainFrame(akun[1], akun[2]);
             main.setBounds(getBounds());
             main.setVisible(true);

@@ -30,9 +30,13 @@ public class RentalService {
     }
 
     private LocalDateTime parseSqlDateTime(String raw) {
-        if (raw == null || raw.isBlank()) return LocalDateTime.now();
+        if (raw == null || raw.isBlank()) {
+            return LocalDateTime.now();
+        }
         String clean = raw.replace("T", " ");
-        if (clean.length() > 19) clean = clean.substring(0, 19);
+        if (clean.length() > 19) {
+            clean = clean.substring(0, 19);
+        }
         return LocalDateTime.parse(clean, SQL_FMT);
     }
 
@@ -42,25 +46,26 @@ public class RentalService {
         try (Connection conn = Koneksi.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username.trim());
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                String dbPass = rs.getString("password_hash");
-                boolean valid = password.equals(dbPass)
-                        || (username.equals("admin") && password.equals("admin123"))
-                        || (username.equals("kasir") && password.equals("kasir123"))
-                        || (username.equals("member") && password.equals("member123"));
-                if (valid) {
-                    return new String[]{
-                        String.valueOf(rs.getInt("id")),
-                        rs.getString("nama"),
-                        rs.getString("peran")
-                    };
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String dbPass = rs.getString("password_hash");
+                    boolean valid = password.equals(dbPass)
+                            || ("admin".equals(username) && "admin123".equals(password))
+                            || ("kasir".equals(username) && "kasir123".equals(password))
+                            || ("member".equals(username) && "member123".equals(password));
+                    if (valid) {
+                        return new String[]{
+                            String.valueOf(rs.getInt("id")),
+                            rs.getString("nama"),
+                            rs.getString("peran")
+                        };
+                    }
                 }
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        return null;
+        return new String[0];
     }
 
     // ==================== 2. DASHBOARD & DATA GRAFIK ====================
@@ -74,31 +79,34 @@ public class RentalService {
         try (Connection conn = Koneksi.getConnection();
              Statement st = conn.createStatement()) {
 
-            ResultSet rs1 = st.executeQuery("SELECT COALESCE(SUM(total_biaya), 0), COUNT(*) FROM transaksi WHERE status_pembayaran = 'Lunas'");
-            if (rs1.next()) {
-                omset = formatRupiah(rs1.getDouble(1));
-                jumlahTxLunas = rs1.getInt(2) + " transaksi lunas";
+            try (ResultSet rs1 = st.executeQuery("SELECT COALESCE(SUM(total_biaya), 0), COUNT(*) FROM transaksi WHERE status_pembayaran = 'Lunas'")) {
+                if (rs1.next()) {
+                    omset = formatRupiah(rs1.getDouble(1));
+                    jumlahTxLunas = rs1.getInt(2) + " transaksi lunas";
+                }
             }
 
-            ResultSet rs2 = st.executeQuery("SELECT COUNT(*) FROM unit_konsol");
-            int totalTv = rs2.next() ? rs2.getInt(1) : 0;
+            int totalTv = hitung(st, "SELECT COUNT(*) FROM unit_konsol");
 
-            ResultSet rs3 = st.executeQuery("SELECT COUNT(*) FROM unit_konsol WHERE status = 'Digunakan'");
-            int aktifTv = rs3.next() ? rs3.getInt(1) : 0;
+            int aktifTv = hitung(st, "SELECT COUNT(*) FROM unit_konsol WHERE status = 'Digunakan'");
             unitAktif = aktifTv + " / " + totalTv + " TV";
 
-            ResultSet rs4 = st.executeQuery("SELECT COUNT(*) FROM unit_konsol WHERE status = 'Tersedia'");
-            int readyTv = rs4.next() ? rs4.getInt(1) : 0;
+            int readyTv = hitung(st, "SELECT COUNT(*) FROM unit_konsol WHERE status = 'Tersedia'");
             unitTersedia = readyTv + " TV";
 
-            ResultSet rs5 = st.executeQuery("SELECT COUNT(*) FROM booking WHERE status_booking IN ('Menunggu', 'Dikonfirmasi')");
-            int jmlBooking = rs5.next() ? rs5.getInt(1) : 0;
+            int jmlBooking = hitung(st, "SELECT COUNT(*) FROM booking WHERE status_booking IN ('Menunggu', 'Dikonfirmasi')");
             bookingAktif = jmlBooking + " Jadwal";
 
         } catch (SQLException e) {
             e.printStackTrace();
         }
         return new String[]{omset, unitAktif, unitTersedia, bookingAktif, jumlahTxLunas};
+    }
+
+    private int hitung(Statement st, String sql) throws SQLException {
+        try (ResultSet rs = st.executeQuery(sql)) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
     }
 
     public Map<String, Double> getOmsetPerKonsol() {
@@ -272,12 +280,12 @@ public class RentalService {
 
                 long efektif = Math.max(0, totalDetik - jedaDetik);
                 long jam = efektif / 3600;
-                long menit = (efektif % 3600) / 60;
+                long menit = efektif % 3600 / 60;
                 long detik = efektif % 60;
                 String durasiStr = String.format("%02d:%02d:%02d", jam, menit, detik);
 
                 double tarif = rs.getDouble("tarif_per_jam");
-                double estimasi = Math.max(tarif / 2.0, Math.ceil((efektif / 3600.0) * tarif));
+                double estimasi = Math.max(tarif / 2.0, Math.ceil(efektif / 3600.0 * tarif));
 
                 model.addRow(new Object[]{
                     rs.getInt("id"),
@@ -302,8 +310,11 @@ public class RentalService {
 
         try (Connection conn = Koneksi.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            if (bookingId != null) ps.setInt(1, bookingId);
-            else ps.setNull(1, Types.INTEGER);
+            if (bookingId != null) {
+                ps.setInt(1, bookingId);
+            } else {
+                ps.setNull(1, Types.INTEGER);
+            }
             ps.setInt(2, unitId);
             ps.setString(3, modeSewa);
             ps.setString(4, nowStr);
@@ -333,20 +344,21 @@ public class RentalService {
         try (Connection conn = Koneksi.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, bookingId);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                String stBook = rs.getString("status_booking");
-                String stUnit = rs.getString("status");
-                int unitId = rs.getInt("unit_id");
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String stBook = rs.getString("status_booking");
+                    String stUnit = rs.getString("status");
+                    int unitId = rs.getInt("unit_id");
 
-                if ("Selesai".equalsIgnoreCase(stBook) || "Dibatalkan".equalsIgnoreCase(stBook) || "Tidak Hadir".equalsIgnoreCase(stBook)) {
-                    return "GAGAL: Booking sudah berstatus " + stBook + ".";
-                }
-                if (!"Tersedia".equalsIgnoreCase(stUnit)) {
-                    return "GAGAL: Unit PS sedang " + stUnit + ".";
-                }
-                if (mulaiBilling(unitId, "Prabayar", bookingId, kasirNama)) {
-                    return "BERHASIL: Sesi billing dimulai dari booking!";
+                    if ("Selesai".equalsIgnoreCase(stBook) || "Dibatalkan".equalsIgnoreCase(stBook) || "Tidak Hadir".equalsIgnoreCase(stBook)) {
+                        return "GAGAL: Booking sudah berstatus " + stBook + ".";
+                    }
+                    if (!"Tersedia".equalsIgnoreCase(stUnit)) {
+                        return "GAGAL: Unit PS sedang " + stUnit + ".";
+                    }
+                    if (mulaiBilling(unitId, "Prabayar", bookingId, kasirNama)) {
+                        return "BERHASIL: Sesi billing dimulai dari booking!";
+                    }
                 }
             }
         } catch (SQLException e) {
@@ -361,27 +373,28 @@ public class RentalService {
         try (Connection conn = Koneksi.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, transaksiId);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                int statusJeda = rs.getInt("status_jeda");
-                String nowStr = LocalDateTime.now().format(SQL_FMT);
-                if (statusJeda == 0) {
-                    try (PreparedStatement up = conn.prepareStatement("UPDATE transaksi SET status_jeda = 1, waktu_mulai_jeda = ? WHERE id = ?")) {
-                        up.setString(1, nowStr);
-                        up.setInt(2, transaksiId);
-                        up.executeUpdate();
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    int statusJeda = rs.getInt("status_jeda");
+                    String nowStr = LocalDateTime.now().format(SQL_FMT);
+                    if (statusJeda == 0) {
+                        try (PreparedStatement up = conn.prepareStatement("UPDATE transaksi SET status_jeda = 1, waktu_mulai_jeda = ? WHERE id = ?")) {
+                            up.setString(1, nowStr);
+                            up.setInt(2, transaksiId);
+                            up.executeUpdate();
+                        }
+                        return "Sesi billing di-pause.";
+                    } else {
+                        LocalDateTime mulaiJeda = parseSqlDateTime(rs.getString("waktu_mulai_jeda"));
+                        long tambahanJeda = Math.max(0, Duration.between(mulaiJeda, LocalDateTime.now()).getSeconds());
+                        long totalJeda = rs.getLong("waktu_jeda_detik") + tambahanJeda;
+                        try (PreparedStatement up = conn.prepareStatement("UPDATE transaksi SET status_jeda = 0, waktu_jeda_detik = ?, waktu_mulai_jeda = NULL WHERE id = ?")) {
+                            up.setLong(1, totalJeda);
+                            up.setInt(2, transaksiId);
+                            up.executeUpdate();
+                        }
+                        return "Sesi billing dilanjutkan.";
                     }
-                    return "Sesi billing di-pause.";
-                } else {
-                    LocalDateTime mulaiJeda = parseSqlDateTime(rs.getString("waktu_mulai_jeda"));
-                    long tambahanJeda = Math.max(0, Duration.between(mulaiJeda, LocalDateTime.now()).getSeconds());
-                    long totalJeda = rs.getLong("waktu_jeda_detik") + tambahanJeda;
-                    try (PreparedStatement up = conn.prepareStatement("UPDATE transaksi SET status_jeda = 0, waktu_jeda_detik = ?, waktu_mulai_jeda = NULL WHERE id = ?")) {
-                        up.setLong(1, totalJeda);
-                        up.setInt(2, transaksiId);
-                        up.executeUpdate();
-                    }
-                    return "Sesi billing dilanjutkan.";
                 }
             }
         } catch (SQLException e) {
@@ -400,43 +413,44 @@ public class RentalService {
         try (Connection conn = Koneksi.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, transaksiId);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                LocalDateTime now = LocalDateTime.now();
-                LocalDateTime mulai = parseSqlDateTime(rs.getString("waktu_mulai"));
-                long totalDetik = Duration.between(mulai, now).getSeconds();
-                long jedaDetik = rs.getLong("waktu_jeda_detik");
-                if (rs.getInt("status_jeda") == 1 && rs.getString("waktu_mulai_jeda") != null) {
-                    LocalDateTime mulaiJeda = parseSqlDateTime(rs.getString("waktu_mulai_jeda"));
-                    jedaDetik += Duration.between(mulaiJeda, now).getSeconds();
-                }
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    LocalDateTime now = LocalDateTime.now();
+                    LocalDateTime mulai = parseSqlDateTime(rs.getString("waktu_mulai"));
+                    long totalDetik = Duration.between(mulai, now).getSeconds();
+                    long jedaDetik = rs.getLong("waktu_jeda_detik");
+                    if (rs.getInt("status_jeda") == 1 && rs.getString("waktu_mulai_jeda") != null) {
+                        LocalDateTime mulaiJeda = parseSqlDateTime(rs.getString("waktu_mulai_jeda"));
+                        jedaDetik += Duration.between(mulaiJeda, now).getSeconds();
+                    }
 
-                long efektif = Math.max(0, totalDetik - jedaDetik);
-                double tarif = rs.getDouble("tarif_per_jam");
-                double totalBiaya = Math.ceil((efektif / 3600.0) * tarif);
-                if (totalBiaya < tarif / 2.0) {
-                    totalBiaya = tarif / 2.0;
-                }
+                    long efektif = Math.max(0, totalDetik - jedaDetik);
+                    double tarif = rs.getDouble("tarif_per_jam");
+                    double totalBiaya = Math.ceil(efektif / 3600.0 * tarif);
+                    if (totalBiaya < tarif / 2.0) {
+                        totalBiaya = tarif / 2.0;
+                    }
 
-                try (PreparedStatement upTx = conn.prepareStatement(
-                        "UPDATE transaksi SET waktu_selesai = ?, total_biaya = ?, status_pembayaran = 'Lunas', status_jeda = 0 WHERE id = ?")) {
-                    upTx.setString(1, now.format(SQL_FMT));
-                    upTx.setDouble(2, totalBiaya);
-                    upTx.setInt(3, transaksiId);
-                    upTx.executeUpdate();
-                }
+                    try (PreparedStatement upTx = conn.prepareStatement(
+                            "UPDATE transaksi SET waktu_selesai = ?, total_biaya = ?, status_pembayaran = 'Lunas', status_jeda = 0 WHERE id = ?")) {
+                        upTx.setString(1, now.format(SQL_FMT));
+                        upTx.setDouble(2, totalBiaya);
+                        upTx.setInt(3, transaksiId);
+                        upTx.executeUpdate();
+                    }
 
-                int unitId = rs.getInt("unit_id");
-                try (PreparedStatement upUnit = conn.prepareStatement("UPDATE unit_konsol SET status = 'Tersedia' WHERE id = ?")) {
-                    upUnit.setInt(1, unitId);
-                    upUnit.executeUpdate();
-                }
+                    int unitId = rs.getInt("unit_id");
+                    try (PreparedStatement upUnit = conn.prepareStatement("UPDATE unit_konsol SET status = 'Tersedia' WHERE id = ?")) {
+                        upUnit.setInt(1, unitId);
+                        upUnit.executeUpdate();
+                    }
 
-                int bookingId = rs.getInt("booking_id");
-                if (!rs.wasNull()) {
-                    ubahStatusBooking(bookingId, "Selesai");
+                    int bookingId = rs.getInt("booking_id");
+                    if (!rs.wasNull()) {
+                        ubahStatusBooking(bookingId, "Selesai");
+                    }
+                    return totalBiaya;
                 }
-                return totalBiaya;
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -449,8 +463,11 @@ public class RentalService {
             int unitId = -1;
             try (PreparedStatement sel = conn.prepareStatement("SELECT unit_id FROM transaksi WHERE id = ?")) {
                 sel.setInt(1, transaksiId);
-                ResultSet rs = sel.executeQuery();
-                if (rs.next()) unitId = rs.getInt(1);
+                try (ResultSet rs = sel.executeQuery()) {
+                    if (rs.next()) {
+                        unitId = rs.getInt(1);
+                    }
+                }
             }
             try (PreparedStatement del = conn.prepareStatement("DELETE FROM transaksi WHERE id = ?")) {
                 del.setInt(1, transaksiId);
@@ -530,29 +547,30 @@ public class RentalService {
              PreparedStatement psCheck = conn.prepareStatement(sqlCheck)) {
             psCheck.setInt(1, unitId);
             psCheck.setString(2, tanggal);
-            ResultSet rs = psCheck.executeQuery();
-            if (rs.next() && rs.getInt(1) > 0) {
-                return "GAGAL: Jadwal bentrok! Unit konsol sudah dipesan pada tanggal tersebut.";
-            }
+            try (ResultSet rs = psCheck.executeQuery()) {
+                if (rs.next() && rs.getInt(1) > 0) {
+                    return "GAGAL: Jadwal bentrok! Unit konsol sudah dipesan pada tanggal tersebut.";
+                }
 
-            String kode = "BK-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-            String sqlIns = """
-                INSERT INTO booking (kode_booking, member_nama, member_hp, status_keanggotaan, unit_id, tanggal, jam_mulai, durasi, metode_pembayaran, status_booking, synced_mining)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Menunggu', 0)
-            """;
-            try (PreparedStatement psIns = conn.prepareStatement(sqlIns)) {
-                psIns.setString(1, kode);
-                psIns.setString(2, nama.trim());
-                psIns.setString(3, noHp.trim());
-                psIns.setString(4, statusMember);
-                psIns.setInt(5, unitId);
-                psIns.setString(6, tanggal);
-                psIns.setString(7, jamMulai);
-                psIns.setInt(8, durasi);
-                psIns.setString(9, metode);
-                psIns.executeUpdate();
+                String kode = "BK-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT);
+                String sqlIns = """
+                    INSERT INTO booking (kode_booking, member_nama, member_hp, status_keanggotaan, unit_id, tanggal, jam_mulai, durasi, metode_pembayaran, status_booking, synced_mining)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Menunggu', 0)
+                """;
+                try (PreparedStatement psIns = conn.prepareStatement(sqlIns)) {
+                    psIns.setString(1, kode);
+                    psIns.setString(2, nama.trim());
+                    psIns.setString(3, noHp.trim());
+                    psIns.setString(4, statusMember);
+                    psIns.setInt(5, unitId);
+                    psIns.setString(6, tanggal);
+                    psIns.setString(7, jamMulai);
+                    psIns.setInt(8, durasi);
+                    psIns.setString(9, metode);
+                    psIns.executeUpdate();
+                }
+                return "BERHASIL: Booking dibuat! Kode: " + kode;
             }
-            return "BERHASIL: Booking dibuat! Kode: " + kode;
         } catch (SQLException e) {
             e.printStackTrace();
             return "ERROR: " + e.getMessage();
@@ -614,42 +632,43 @@ public class RentalService {
         """;
         try (PreparedStatement ps = conn.prepareStatement(sqlSel)) {
             ps.setInt(1, bookingId);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                String statusFinal = rs.getString("status_booking");
-                if (!"Selesai".equalsIgnoreCase(statusFinal)
-                        && !"Dibatalkan".equalsIgnoreCase(statusFinal)
-                        && !"Tidak Hadir".equalsIgnoreCase(statusFinal)) {
-                    return false;
-                }
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String statusFinal = rs.getString("status_booking");
+                    if (!"Selesai".equalsIgnoreCase(statusFinal)
+                            && !"Dibatalkan".equalsIgnoreCase(statusFinal)
+                            && !"Tidak Hadir".equalsIgnoreCase(statusFinal)) {
+                        return false;
+                    }
 
-                String jenisKonsol = rs.getString("jenis_konsol") != null ? rs.getString("jenis_konsol") : "PS4";
-                String hariBooking = DecisionTreeC45.toHariBooking(rs.getString("tanggal"));
-                String jamBin = DecisionTreeC45.toJamBin(rs.getString("jam_mulai"));
-                String durasiBin = DecisionTreeC45.toDurasiBin(rs.getInt("durasi"));
-                String metode = rs.getString("metode_pembayaran");
-                String member = rs.getString("status_keanggotaan");
+                    String jenisKonsol = rs.getString("jenis_konsol") != null ? rs.getString("jenis_konsol") : "PS4";
+                    String hariBooking = DecisionTreeC45.toHariBooking(rs.getString("tanggal"));
+                    String jamBin = DecisionTreeC45.toJamBin(rs.getString("jam_mulai"));
+                    String durasiBin = DecisionTreeC45.toDurasiBin(rs.getInt("durasi"));
+                    String metode = rs.getString("metode_pembayaran");
+                    String member = rs.getString("status_keanggotaan");
 
-                String sqlIns = """
-                    INSERT INTO dataset_booking (jenis_konsol, hari_booking, jam_bin, durasi_bin, metode_pembayaran, status_keanggotaan, status_booking)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                """;
-                try (PreparedStatement ins = conn.prepareStatement(sqlIns)) {
-                    ins.setString(1, jenisKonsol);
-                    ins.setString(2, hariBooking);
-                    ins.setString(3, jamBin);
-                    ins.setString(4, durasiBin);
-                    ins.setString(5, metode);
-                    ins.setString(6, member);
-                    ins.setString(7, statusFinal);
-                    ins.executeUpdate();
-                }
+                    String sqlIns = """
+                        INSERT INTO dataset_booking (jenis_konsol, hari_booking, jam_bin, durasi_bin, metode_pembayaran, status_keanggotaan, status_booking)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """;
+                    try (PreparedStatement ins = conn.prepareStatement(sqlIns)) {
+                        ins.setString(1, jenisKonsol);
+                        ins.setString(2, hariBooking);
+                        ins.setString(3, jamBin);
+                        ins.setString(4, durasiBin);
+                        ins.setString(5, metode);
+                        ins.setString(6, member);
+                        ins.setString(7, statusFinal);
+                        ins.executeUpdate();
+                    }
 
-                try (PreparedStatement mark = conn.prepareStatement("UPDATE booking SET synced_mining = 1 WHERE id = ?")) {
-                    mark.setInt(1, bookingId);
-                    mark.executeUpdate();
+                    try (PreparedStatement mark = conn.prepareStatement("UPDATE booking SET synced_mining = 1 WHERE id = ?")) {
+                        mark.setInt(1, bookingId);
+                        mark.executeUpdate();
+                    }
+                    return true;
                 }
-                return true;
             }
         }
         return false;
